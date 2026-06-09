@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo App</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a22;
+      --surface2: #22222e;
+      --border: #2e2e3e;
+      --accent: #7c6aff;
+      --accent-dim: #3d3580;
+      --text: #e8e8f0;
+      --text-muted: #6b6b80;
+      --green: #4ade80;
+      --red: #f87171;
+      --radius: 10px;
+      --font: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header h1 span { color: var(--accent); }
+
+    #status-bar {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.3s;
+    }
+    #status-dot.ok { background: var(--green); }
+    #status-dot.err { background: var(--red); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* Form */
+    #add-form { margin-bottom: 24px; }
+
+    #add-form .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--text-muted); }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.85; }
+
+    .btn-icon {
+      background: var(--surface2);
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    .btn-icon:hover { color: var(--text); background: var(--border); }
+
+    /* Filters */
+    #filters {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .filter-btn {
+      background: var(--surface2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    .filter-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Todo list */
+    #todo-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .todo-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px;
+      transition: border-color 0.2s;
+    }
+    .todo-item:hover { border-color: var(--accent-dim); }
+    .todo-item.done { opacity: 0.55; }
+
+    .todo-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      margin-top: 2px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .todo-check:hover { border-color: var(--accent); }
+    .todo-item.done .todo-check {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .todo-item.done .todo-check::after {
+      content: '✓';
+      font-size: 0.65rem;
+      color: #000;
+      font-weight: 700;
+    }
+
+    .todo-body { flex: 1; min-width: 0; }
+
+    .todo-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .todo-item.done .todo-title { text-decoration: line-through; }
+
+    .todo-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .todo-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+    /* Empty state */
+    #empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 32px 0;
+    }
+
+    /* Stats */
+    #stats {
+      margin-top: 16px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Todo<span>.</span></h1>
+  <div id="status-bar">
+    <div id="status-dot"></div>
+    <span id="status-text">Подключение к API…</span>
+  </div>
+</header>
+
+<div class="card" id="add-form">
+  <div class="row">
+    <input type="text" id="input-title" placeholder="Новая задача…" maxlength="120" />
+    <button class="btn-primary" id="btn-add">Добавить</button>
+  </div>
+  <input type="text" id="input-desc" placeholder="Описание (необязательно)" maxlength="240" />
+</div>
+
+<div class="card">
+  <div id="filters">
+    <button class="filter-btn active" data-filter="all">Все</button>
+    <button class="filter-btn" data-filter="active">Активные</button>
+    <button class="filter-btn" data-filter="done">Выполненные</button>
+  </div>
+  <ul id="todo-list"></ul>
+  <div id="empty" hidden>Задач пока нет 🎉</div>
+  <div id="stats"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = (window.API_URL || 'http://localhost:8000');
+
+  let todos = [];
+  let filter = 'all';
+
+  // --- API helpers ---
+  async function apiFetch(path, opts = {}) {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  // --- Health check ---
+  async function checkHealth() {
+    try {
+      await apiFetch('/health');
+      document.getElementById('status-dot').className = 'ok';
+      document.getElementById('status-text').textContent = 'API доступен';
+    } catch {
+      document.getElementById('status-dot').className = 'err';
+      document.getElementById('status-text').textContent = 'API недоступен';
+    }
+  }
+
+  // --- Load todos ---
+  async function loadTodos() {
+    try {
+      todos = await apiFetch('/todos');
+      render();
+    } catch (e) {
+      toast('Ошибка загрузки задач');
+    }
+  }
+
+  // --- Create ---
+  async function addTodo() {
+    const title = document.getElementById('input-title').value.trim();
+    const description = document.getElementById('input-desc').value.trim();
+    if (!title) return;
+    try {
+      const todo = await apiFetch('/todos', {
+        method: 'POST',
+        body: JSON.stringify({ title, description }),
+      });
+      todos.push(todo);
+      document.getElementById('input-title').value = '';
+      document.getElementById('input-desc').value = '';
+      render();
+      toast('Задача добавлена');
+    } catch {
+      toast('Ошибка при добавлении');
+    }
+  }
+
+  // --- Toggle complete ---
+  async function toggleTodo(id) {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) return;
+    try {
+      const updated = await apiFetch(`/todos/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ completed: !todo.completed }),
+      });
+      Object.assign(todo, updated);
+      render();
+    } catch {
+      toast('Ошибка обновления');
+    }
+  }
+
+  // --- Delete ---
+  async function deleteTodo(id) {
+    try {
+      await apiFetch(`/todos/${id}`, { method: 'DELETE' });
+      todos = todos.filter(t => t.id !== id);
+      render();
+      toast('Задача удалена');
+    } catch {
+      toast('Ошибка удаления');
+    }
+  }
+
+  // --- Render ---
+  function render() {
+    const list = document.getElementById('todo-list');
+    const empty = document.getElementById('empty');
+    const stats = document.getElementById('stats');
+
+    const filtered = todos.filter(t => {
+      if (filter === 'active') return !t.completed;
+      if (filter === 'done') return t.completed;
+      return true;
+    });
+
+    list.innerHTML = '';
+
+    if (filtered.length === 0) {
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+      filtered.forEach(todo => {
+        const li = document.createElement('li');
+        li.className = 'todo-item' + (todo.completed ? ' done' : '');
+        li.innerHTML = `
+          <div class="todo-check" onclick="toggleTodo('${todo.id}')"></div>
+          <div class="todo-body">
+            <div class="todo-title">${escHtml(todo.title)}</div>
+            ${todo.description ? `<div class="todo-desc">${escHtml(todo.description)}</div>` : ''}
+          </div>
+          <div class="todo-actions">
+            <button class="btn-icon" onclick="deleteTodo('${todo.id}')" title="Удалить">✕</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    const done = todos.filter(t => t.completed).length;
+    stats.textContent = todos.length
+      ? `${done} из ${todos.length} выполнено`
+      : '';
+  }
+
+  // --- Filters ---
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      filter = btn.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  // --- Add button & Enter key ---
+  document.getElementById('btn-add').addEventListener('click', addTodo);
+  document.getElementById('input-title').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTodo();
+  });
+
+  // --- Toast ---
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // --- Init ---
+  checkHealth();
+  loadTodos();
+</script>
+</body>
+</html>
